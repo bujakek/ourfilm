@@ -11,6 +11,7 @@ import {
   stripQueryAndHash,
   telemetryConfig,
   track,
+  trackPageview,
   type TelemetryClient,
 } from '@/lib/telemetry'
 
@@ -96,6 +97,71 @@ describe('buffering until the client loads', () => {
     const c = client()
     attachTelemetry(c)
     expect(c.capture.mock.calls.length).toBeLessThanOrEqual(50)
+  })
+})
+
+describe('pageviews', () => {
+  const origin = 'https://ourfilm.app'
+
+  it('names the page by origin and path, and is masked on the way out', () => {
+    trackPageview({ origin, pathname: '/e/k3f9x7ab2m' })
+    const c = client()
+    attachTelemetry(c)
+
+    const [event, properties] = c.capture.mock.calls[0]
+    expect(event).toBe('$pageview')
+    expect(properties).toMatchObject({
+      $current_url: 'https://ourfilm.app/e/k3f9x7ab2m',
+      $pathname: '/e/k3f9x7ab2m',
+    })
+    expect(
+      sanitizeEvent({ event, properties: { ...properties } })?.properties,
+    ).toMatchObject({
+      $current_url: 'https://ourfilm.app/e/[slug]',
+      $pathname: '/e/[slug]',
+    })
+  })
+
+  it('counts a page once, however often the effect runs', () => {
+    const c = client()
+    attachTelemetry(c)
+    trackPageview({ origin, pathname: '/hu' })
+    trackPageview({ origin, pathname: '/hu' })
+    trackPageview({ origin, pathname: '/hu/arak' })
+    trackPageview({ origin, pathname: '/hu' })
+    expect(c.capture.mock.calls.map(([, p]) => p?.$pathname)).toEqual([
+      '/hu',
+      '/hu/arak',
+      '/hu',
+    ])
+  })
+
+  it('never records the magic-link callback', () => {
+    const c = client()
+    attachTelemetry(c)
+    trackPageview({ origin, pathname: '/auth/callback' })
+    expect(c.capture).not.toHaveBeenCalled()
+  })
+
+  it('drops the title PostHog stamps on at send time', () => {
+    // posthog-js reads `document.title` when it sends, which for a buffered
+    // or early pageview is another page's title — on a host page, the event
+    // name — under a URL that is not masked.
+    expect(
+      sanitizeEvent({
+        event: '$pageview',
+        properties: {
+          title: 'Anna és Péter esküvője — OurFilm',
+          $current_url: 'https://ourfilm.app/host',
+        },
+      })?.properties,
+    ).toEqual({ $current_url: 'https://ourfilm.app/host' })
+    expect(
+      sanitizeEvent({
+        event: 'guest_page_viewed',
+        properties: { title: 'Árak — OurFilm', $pathname: '/hu/arak' },
+      })?.properties,
+    ).toEqual({ title: 'Árak — OurFilm', $pathname: '/hu/arak' })
   })
 })
 
@@ -234,6 +300,7 @@ describe('the conditions PostHog was adopted under', () => {
     expect(config.disable_external_dependency_loading).toBe(true)
     expect(config.capture_exceptions).toBe(false)
     expect(config.capture_performance).toBe(false)
+    // Pageviews are sent by hand (`trackPageview`), never by the SDK.
     expect(config.capture_pageview).toBe(false)
     expect(config.capture_pageleave).toBe(false)
     expect(config.save_campaign_params).toBe(false)

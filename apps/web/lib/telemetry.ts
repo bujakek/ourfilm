@@ -22,6 +22,11 @@ type StoreStage =
   'missing' | 'open' | 'open_timeout' | 'blocked' | 'put' | 'list' | 'remove'
 
 export type TelemetryEventProperties = {
+  /** One page, sent by hand on every route change rather than by the SDK's
+   *  own `capture_pageview`, so a pageview buffered before PostHog attaches
+   *  still names the page it was, and so it never carries a title (see
+   *  `sanitizeEvent`). The URL is origin plus path: no query, no fragment. */
+  $pageview: { $current_url: string; $pathname: string }
   guest_page_viewed: {
     event_id: string
     joined: boolean
@@ -324,6 +329,7 @@ const MAX_BUFFERED = 50
 
 let client: TelemetryClient | null = null
 let buffered: BufferedEvent[] = []
+let lastPageview: string | null = null
 
 export function telemetryKey(): string | null {
   // Referenced literally: Next inlines `NEXT_PUBLIC_*` only when the whole
@@ -386,6 +392,27 @@ export function attachTelemetry(next: TelemetryClient) {
 
 export function telemetryIsAttached() {
   return client !== null
+}
+
+/** Routes whose pageview would be the only thing PostHog hears from them. A
+ *  magic-link credential sits in `/auth/callback`'s query until the exchange
+ *  redirects, and the loader does not initialize there at all. */
+const NO_PAGEVIEW_PATHS = new Set(['/auth/callback'])
+
+/**
+ * Record one pageview for the page at `location`. A repeat of the path just
+ * recorded is dropped, which is what keeps a Strict Mode double effect or a
+ * re-render from counting a page twice; a real visit back to the same page
+ * always arrives after a different one.
+ */
+export function trackPageview(location: { origin: string; pathname: string }) {
+  const { origin, pathname } = location
+  if (NO_PAGEVIEW_PATHS.has(pathname) || pathname === lastPageview) return
+  lastPageview = pathname
+  track('$pageview', {
+    $current_url: `${origin}${pathname}`,
+    $pathname: pathname,
+  })
 }
 
 const SLUG_SEGMENTS = [
@@ -468,10 +495,14 @@ export function sanitizeEvent<Event extends BeforeSendEvent>(
   event: Event | null,
 ): Event | null {
   if (!event?.properties) return event
-  return {
-    ...event,
-    properties: sanitizeProperties(event.properties),
-  }
+  const properties = sanitizeProperties(event.properties)
+  // posthog-js stamps `$pageview` with `document.title` at send time, not at
+  // the moment of the view. A pageview buffered before attach, or captured
+  // before the router updated the title, would carry the wrong page's title,
+  // and on a host page that title is the event's name. The path says which
+  // page it was; the title is dropped rather than trusted.
+  if (event.event === '$pageview') delete properties.title
+  return { ...event, properties }
 }
 
 function safeErrorName(error: Error): string {
@@ -557,4 +588,5 @@ export function telemetryConfig() {
 export function __resetTelemetryForTests() {
   client = null
   buffered = []
+  lastPageview = null
 }

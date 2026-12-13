@@ -570,10 +570,18 @@ one so loosening it is a visible decision rather than a config drift:
   an hour: the token validated, a plain `curl` event arrived, and nothing
   from the page did. A new project needs that switch before anything else.
 
-- **No session replay, autocapture, automatic pageviews, exception capture,
+- **No session replay, autocapture, SDK pageviews, exception capture,
   console capture, performance capture, surveys, heatmaps or person
   profiles.** Replay would record photos and guest names into a third-party
-  tool. Only the events in the table above are sent. Routine events use the
+  tool. Only the events in the tables above are sent, plus `$pageview`.
+- **Pageviews are sent by hand, on every page, product and marketing.**
+  `PostHogLoader` calls `trackPageview` on each route change; the SDK's
+  `capture_pageview` stays off. The event carries origin plus path — the
+  sanitizer masks `/e/<slug>` and `/host/events/<slug>` — and **never a
+  title**: posthog-js stamps `document.title` at send time, so a pageview
+  buffered before attach would carry another page's title, which on a host
+  page is the event's name. `sanitizeEvent` deletes it. `/auth/callback`
+  records none. Routine events use the
   SDK batch; rare failures request an immediate send.
 - **Behind our own origin.** The client talks to `/ingest`, which
   `apps/web/next.config.mjs` rewrites to PostHog. That keeps `connect-src 'self'` in
@@ -598,11 +606,12 @@ one so loosening it is a visible decision rather than a config drift:
   event id and never the Session. `apps/web/tests/unit/telemetry-server.test.ts` pins
   both halves.
 - **Loaded late, and only where a key exists.** `apps/web/components/analytics/
-posthog-loader.tsx` imports `posthog-js` on idle from the product layout.
+posthog-loader.tsx` imports `posthog-js` on idle from both root layouts.
   Not `apps/web/instrumentation-client.ts`, which runs before hydration on every
   page; a QR landing on venue wifi does not wait behind analytics. Outcomes
   reported before the client attaches are buffered in `apps/web/lib/telemetry.ts`.
-  The marketing site does not load it at all.
+  The marketing site loads it the same way, from `apps/web/app/[locale]/layout.tsx`,
+  and sends pageviews and nothing else.
 
 Feature flags are off (`advanced_disable_flags`) so no `/flags` request is
 made on every page load; flip it when the first flag exists.

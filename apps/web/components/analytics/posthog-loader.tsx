@@ -1,5 +1,6 @@
 'use client'
 
+import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
 
 import {
@@ -7,6 +8,7 @@ import {
   telemetryConfig,
   telemetryIsAttached,
   telemetryKey,
+  trackPageview,
 } from '@/lib/telemetry'
 
 /**
@@ -18,9 +20,21 @@ import {
  * outcome the queue reports — a restored shot, on mount — is buffered by
  * `lib/telemetry.ts` until this attaches, so nothing is lost to the delay.
  *
- * Renders nothing. Mounted once in `app/(product)/layout.tsx`.
+ * It also records a `$pageview` on every route change, by hand rather than
+ * through the SDK's `capture_pageview` — see `trackPageview` and
+ * `sanitizeEvent` in `lib/telemetry.ts` for why.
+ *
+ * Renders nothing. Mounted once in each root layout: `app/(product)/layout.tsx`
+ * for the product and `app/[locale]/layout.tsx` for the marketing site.
  */
 export function PostHogLoader() {
+  const pathname = usePathname()
+
+  useEffect(() => {
+    if (!telemetryKey()) return
+    trackPageview(window.location)
+  }, [pathname])
+
   useEffect(() => {
     const key = telemetryKey()
     // A magic-link credential lives in this route's query string until the
