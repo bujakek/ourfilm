@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 
+import { PostHogLoader } from '@/components/analytics/posthog-loader'
 import { bodyClassName, siteMetadata, siteViewport } from '@/lib/document'
 import { isLocale, localeTag, locales } from '@/lib/i18n'
 import '../globals.css'
@@ -52,6 +53,9 @@ export default async function LocaleRootLayout({
       <body className={bodyClassName}>
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
+        {/* Pageviews and nothing else on the marketing site — see
+            lib/telemetry.ts. Loads on idle, only where a key is set. */}
+        <PostHogLoader />
       </body>
     </html>
   )
