@@ -1,6 +1,6 @@
 # Public photo CDN, and moving album export off Vercel
 
-**Status:** Phases 1 and 1.5 merged; Phase 2 built on `feat-export-worker` and proven end to end on the local stack — browser path, schema and RPCs, the six endpoints, the worker, the album-ready mail, the pg_cron sweep and the host UI. Not yet done: the manual setup in §2.9, the stress test at real size, the cutover (`OURFILM_EXPORT_WORKER=true`) and removing the old route · **Written:** 2026-09-07 · **Validated
+**Status:** Phases 1 and 1.5 merged; Phase 2 built on `feat-export-worker` and proven end to end on the local stack — browser path, schema and RPCs, the six endpoints, the worker, the album-ready mail, the pg_cron sweep and the host UI. Cut over in production on 2026-09-09; the streaming route and the `OURFILM_EXPORT_WORKER` switch were removed in December 2026 after 16 production exports on the worker. Still not done: the stress test at real size (§2.10) · **Written:** 2026-09-07 · **Validated
 against the repo and revised:** 2026-09-08 (line references are as of commit
 `d28f2bc`)
 

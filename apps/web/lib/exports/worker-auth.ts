@@ -23,12 +23,6 @@ export function authorizeWorker(request: Request): boolean {
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
-/** Whether large albums go to the worker at all. Off, they stream through the
- *  function as before; on, they are queued. The cutover switch in §2.10. */
-export function exportWorkerEnabled(): boolean {
-  return process.env.OURFILM_EXPORT_WORKER === 'true'
-}
-
 export function unauthorized() {
   return Response.json({ error: 'unauthorized' }, { status: 401 })
 }

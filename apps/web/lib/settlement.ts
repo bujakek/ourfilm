@@ -21,7 +21,7 @@ export type Settlement = 'managed' | 'direct'
  *
  * Off, a Hungarian event settles through Managed Payments exactly as it always
  * has. On, it becomes a direct sale that OurFilm invoices through Billingo.
- * The same shape as `OURFILM_EXPORT_WORKER`, and for the same reason: the code
+ * The same shape as `OURFILM_EVENT_EMAILS`, and for the same reason: the code
  * can ship long before the operational side of it is ready, and the thing that
  * decides which is running should be a variable rather than a revert.
  *
