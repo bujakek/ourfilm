@@ -148,7 +148,7 @@ BILLINGO_API_BASE_URL=          # optional; defaults to https://api.billingo.hu/
 OURFILM_HU_DIRECT=false         # the cutover: false keeps HU on Managed Payments
 ```
 
-`OURFILM_HU_DIRECT` is the switch, the same shape as `OURFILM_EXPORT_WORKER`
+`OURFILM_HU_DIRECT` is the switch, the same shape as `OURFILM_EVENT_EMAILS`
 and for the same reason. Off, a Hungarian event settles through Managed
 Payments exactly as it does today and needs no Billingo at all; on, it becomes
 a direct sale OurFilm invoices. `apps/web/lib/settlement.ts` lists what has to

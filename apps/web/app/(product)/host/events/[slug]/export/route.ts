@@ -17,11 +17,8 @@ export const dynamic = 'force-dynamic'
  *   browser fetches the masters and zips them on the spot. Nothing is queued,
  *   no row is written, and a host who shot three test photos has a file a
  *   second later.
- * - `stream` — a large album while the worker is switched off: the browser is
- *   sent to `./stream` and a function streams the ZIP. The cutover switch is
- *   `OURFILM_EXPORT_WORKER`.
  * - `none` / `queued` / `processing` / `ready` / `failed` / `expired` — a
- *   large album with the worker on. `GET` only reads; `POST` asks for an
+ *   large album, prepared by the worker in `apps/worker`. `GET` only reads; `POST` asks for an
  *   archive, which the database dedupes against one already in flight and
  *   against a ready one built from the same `source_hash`. The button polls
  *   `GET` while a job is in flight, and `ready` carries a fresh signed URL.

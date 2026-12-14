@@ -92,28 +92,26 @@ export type ServerEventProperties = {
     photo_count: number
     estimated_bytes: number
   }
-  /** An archive began: the streaming route started sending, or a worker
-   *  claimed the job (`attempt` counts claims; null for the stream). */
+  /** A worker claimed the job; `attempt` counts claims. `mode` is always
+   *  `worker` since the streaming route was removed, and stays on the event
+   *  so insights that filter on it keep their history. */
   album_export_started: {
     event_id: string
     photo_count: number
-    mode: 'stream' | 'worker'
-    attempt: number | null
+    mode: 'worker'
+    attempt: number
   }
   /**
-   * An archive finished — the stream completed, or Storage confirmed the
-   * worker's object. `missing_count` is the number this event exists for:
-   * those photos are named in a text file inside an archive nobody opens,
-   * and were otherwise silent data loss. `hidden_count` is only known on the
-   * stream, which built the archive itself.
+   * Storage confirmed the worker's object. `missing_count` is the number this
+   * event exists for: those photos are named in a text file inside an
+   * archive nobody opens, and were otherwise silent data loss.
    */
   album_export_finished: {
     event_id: string
     photo_count: number
     missing_count: number
-    hidden_count: number | null
     elapsed_ms: number
-    mode: 'stream' | 'worker'
+    mode: 'worker'
   }
   /** A worker gave up on an attempt. `final` means no retry follows and the
    *  host sees "Nem sikerült"; otherwise the job is queued again. */

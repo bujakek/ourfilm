@@ -100,7 +100,6 @@ export async function POST(
     event_id: ready.event_id,
     photo_count: ready.photo_count,
     missing_count: ready.missing_count,
-    hidden_count: null,
     elapsed_ms: ready.started_at
       ? Date.parse(ready.completed_at ?? '') - Date.parse(ready.started_at)
       : 0,

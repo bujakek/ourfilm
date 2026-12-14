@@ -137,14 +137,6 @@ export function AlbumDownload({
         mode: answer.mode === 'browser' ? 'browser' : 'prepared',
       })
 
-      if (answer.mode === 'stream') {
-        // The server owns the download. Assigning the location starts it
-        // without leaving the page: the response is an attachment.
-        window.location.assign(answer.url)
-        setPhase({ kind: 'idle' })
-        return
-      }
-
       if (answer.mode !== 'browser') {
         const next = fromResponse(answer)
         if (next.kind === 'ready' && next.prepared.url) {

@@ -18,7 +18,6 @@ import {
   requestExport,
   type AlbumExportRow,
 } from './jobs'
-import { exportWorkerEnabled } from './worker-auth'
 
 /**
  * What should happen to this album — the one decision the export endpoint
@@ -74,13 +73,6 @@ export async function exportAnswer(
       manifest: buildExportManifest(event, photos.map(toArchivePhoto)),
     }
   }
-  if (!exportWorkerEnabled()) {
-    return {
-      mode: 'stream',
-      url: `/host/events/${event.slug}/export/stream`,
-      photoCount: photos.length,
-    }
-  }
   const db = createAdminClient()
   const [{ sourceHash }, row] = await Promise.all([
     describeAlbum(photos, event.time_zone),
@@ -93,7 +85,7 @@ export async function requestAnswer(
   event: Album,
   photos: readonly HostPhoto[],
 ): Promise<ExportResponse> {
-  if (chooseExportMode(photos) === 'browser' || !exportWorkerEnabled()) {
+  if (chooseExportMode(photos) === 'browser') {
     return exportAnswer(event, photos)
   }
   const db = createAdminClient()
@@ -114,7 +106,6 @@ export function exportNote(
   photoCount: number,
   locale: 'en' | 'hu',
 ): string | null {
-  if (!exportWorkerEnabled()) return null
   if (photoCount <= BROWSER_EXPORT_MAX_PHOTOS) return null
   return locale === 'en'
     ? 'Up to 20 photos the album downloads at once. Larger albums are prepared, and we email you when they are ready to download.'

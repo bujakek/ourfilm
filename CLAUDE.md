@@ -148,7 +148,7 @@ OURFILM_EVENT_EMAILS=false              # true lets the sweep send host event ma
 ```
 
 `OURFILM_EVENT_EMAILS` is the rollout switch for the three host lifecycle
-emails, the same shape as `OURFILM_EXPORT_WORKER` and `OURFILM_HU_DIRECT`.
+emails, the same shape as `OURFILM_HU_DIRECT`.
 Off, `/api/event-emails/sweep` claims nothing and sends nothing, which is how
 previews and dev machines stay silent while sharing a production-shaped cron.
 It is the one env variable whose absence is invisible from the app: nothing in
@@ -179,7 +179,7 @@ BILLINGO_API_BASE_URL=          # optional; defaults to https://api.billingo.hu/
 OURFILM_HU_DIRECT=false         # the cutover: false keeps HU on Managed Payments
 ```
 
-`OURFILM_HU_DIRECT` is the switch, the same shape as `OURFILM_EXPORT_WORKER`
+`OURFILM_HU_DIRECT` is the switch, the same shape as `OURFILM_EVENT_EMAILS`
 and for the same reason. Off, a Hungarian event settles through Managed
 Payments exactly as it does today and needs no Billingo at all; on, it becomes
 a direct sale OurFilm invoices. `apps/web/lib/settlement.ts` lists what has to
@@ -193,16 +193,17 @@ test-profile key is test mode. The ids must come from the same profile as the
 key, or document creation fails on a validation error that names neither.
 
 The prepared album export (Phase 2 of `docs/public-cdn-and-export-worker.md`)
-adds three, all server-only:
+adds two, both server-only:
 
 ```bash
-OURFILM_EXPORT_WORKER=false     # true routes albums over 20 photos to the worker; false streams them
 EXPORT_WORKER_SECRET=           # shared with the Railway worker and the pg_cron sweep (via Vault)
 SUPABASE_STORAGE_URL=           # optional; the direct storage hostname for the worker's uploads
 ```
 
-`OURFILM_EXPORT_WORKER` is the cutover switch: off, a large album streams
-through the function as before; on, it is queued for `apps/worker`. The same
+Every album over 20 photos (or ~60MB) is queued for `apps/worker`; there is
+no other large-album path. The `OURFILM_EXPORT_WORKER` cutover switch and the
+streaming route it guarded were removed in December 2026, after the worker
+had finished every production export since 9 September. The same
 `EXPORT_WORKER_SECRET` goes on Railway and into Supabase Vault as
 `export_worker_secret`, beside `ourfilm_api_url` — without the two Vault
 secrets the cron's HTTP sweep posts nothing.
@@ -499,7 +500,7 @@ are separate promises: every property is reduced to a bounded scalar, and
 | `photo_deleted`                | A frame destroyed, and whether it was already hidden when they did it         |
 | `event_setting_changed`        | What hosts adjust on a running camera, and how far they move the end          |
 | `album_export_queued`          | A large album was asked for; a job row exists and nothing is built yet        |
-| `album_export_started`         | An archive began: the stream started, or a worker claimed the job             |
+| `album_export_started`         | A worker claimed the job, and on which attempt                                |
 | `album_export_finished`        | …and finished. `missing_count` is silent data loss and wants an alert         |
 | `album_export_failed`          | A worker gave up on an attempt; `final` is the one the host sees              |
 | `album_export_email_sent`      | Resend accepted the album-ready mail. Its absence after a finish is the alert |
@@ -983,8 +984,7 @@ caught up.
 | `/e/[slug]/gallery`                                                                        | Legacy URL. Redirects to the unified event page                                                                                                                                                               |
 | `/host`                                                                                    | The host's own area, Supabase Auth — magic link or Google. `/admin/*` 308s here                                                                                                                               |
 | `/host/events/[slug]/checkout`                                                             | Where a paid draft lands once saved: confirm the billing country, then Stripe. Redirects to the event when already unlimited                                                                                  |
-| `/host/events/[slug]/export`                                                               | JSON: what happens to this album. Up to 20 photos, a manifest the browser zips itself; above, where the prepared archive is                                                                                   |
-| `/host/events/[slug]/export/stream`                                                        | The large-album path for now: the whole ZIP streamed through a function. Retired by the export worker                                                                                                         |
+| `/host/events/[slug]/export`                                                               | JSON: what happens to this album. Up to 20 photos, a manifest the browser zips itself; above, where the worker's prepared archive is                                                                          |
 
 **Public pages are locale-prefixed; the product is not.** `/e/`, `/host`,
 `/auth` and `/api` sit outside the locale tree on purpose: QR codes are printed

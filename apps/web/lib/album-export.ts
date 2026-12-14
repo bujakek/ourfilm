@@ -135,8 +135,6 @@ export type PreparedExport = {
  * What the export endpoint answers.
  *
  * - `browser`: zip it here, from the manifest.
- * - `stream`: the large-album path while the worker is not switched on —
- *   navigate to `url` and the function streams the ZIP.
  * - `none`: nothing prepared yet, or the last archive is stale or gone;
  *   `POST` to request one.
  * - `queued` / `processing`: being prepared; poll.
@@ -149,7 +147,6 @@ export type PreparedExport = {
  */
 export type ExportResponse =
   | { mode: 'browser'; manifest: ExportManifest }
-  | { mode: 'stream'; url: string; photoCount: number }
   | { mode: 'none'; photoCount: number }
   | {
       mode: 'queued' | 'processing' | 'ready' | 'failed' | 'expired'
